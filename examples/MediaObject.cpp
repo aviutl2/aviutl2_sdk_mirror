@@ -30,14 +30,21 @@ FILTER_ITEM_SELECT::ITEM sample_list[] = {
 	{ L"draw_poly()", 1 },
 	{ L"exec_pixelshader()", 2 },
 	{ L"get_image_texture2d()", 3 },
+	{ L"set_anchor_move_point()", 4 },
 	{ nullptr } };
 auto sample_type = FILTER_ITEM_SELECT(L"サンプル種類", 0, sample_list);
 auto separator_audio = FILTER_ITEM_SEPARATOR(L"音声");
 auto frequency = FILTER_ITEM_TRACK(L"周波数", 1000, 1, 24000);
+struct AnchorData {
+	struct Point { float x, y, z; };
+	int num = 4;
+	Point point[4] = { { 0, 0, 0 }, { 100, 0, 0 }, { 100, 100, 0 }, { 0, 100, 0 } };
+};
+FILTER_ITEM_DATA<AnchorData> anchor_data = { L"アンカー" };
 
 void* items[] = {
 	&separator_image, &width, &height, &color, &file, &sample_type,
-	&separator_audio, &frequency,
+	&separator_audio, &frequency, &anchor_data,
 	nullptr };
 
 //---------------------------------------------------------------------
@@ -208,6 +215,38 @@ bool func_proc_video(FILTER_PROC_VIDEO* video) {
 			const float color[4] = { col.r / 255.0f, col.g / 255.0f, col.b / 255.0f, 1.0f }; // 乗算済みアルファ
 			context->ClearRenderTargetView(rtv.Get(), color);
 			return true;
+		}
+
+		//-------------------------------------------------------------
+		// アンカーに沿った四角形を描画するサンプル
+		//-------------------------------------------------------------
+		case 4:
+		{
+			// アンカーに沿った四角形を描画
+			std::vector<VERTEX_COLOR> vertex;
+			vertex.reserve(anchor_data.value->num);
+			for (int index = 0; index < anchor_data.value->num; index++) {
+				auto& point = anchor_data.value->point[index];
+				auto& col = color.value;
+				vertex.push_back({ point.x, point.y, point.z, col.r / 255.0f, col.g / 255.0f, col.b / 255.0f, 1.0f });
+			}
+			video->draw_poly(VERTEX_TYPE::QUAD_COLOR, vertex.data(), (int)vertex.size(), nullptr);
+
+			// アンカーを設定
+			if (!video->anchor) return false;
+			for (int index = 0; index < anchor_data.value->num; index++) {
+				auto& point = anchor_data.value->point[index];
+				video->anchor->set_anchor_move_point(index, point.x, point.y, point.z, 0, nullptr, [](ANCHOR_SECTION* anchor) {
+					auto& point = anchor_data.value->point[anchor->index];
+					point.x = anchor->x;
+					point.y = anchor->y;
+					point.z = anchor->z;
+				});
+				auto& next = anchor_data.value->point[(index + 1) % anchor_data.value->num];
+				video->anchor->set_anchor_line(point.x, point.y, point.z, next.x, next.y, next.z, 0, PIXEL_RGBA::FROM_CODE(0xffffff));
+			}
+			video->set_default_anchor(0, 0); // オブジェクト自体のアンカーを表示
+			return false; // 以降の処理を中断する
 		}
 
 	}

@@ -1,5 +1,12 @@
 # 変更履歴
 
+## 2026/11/21
+
+- \[auf2] draw_poly(),draw_poly_to_resource()でテクスチャを利用しない場合にresourceにnullptrを指定出来ないのを修正
+- \[auf2] FILTER_ITEM_COLOR_LISTを追加
+- \[auf2] ANCHOR_SECTION,ANCHOR_HANDLEを仮追加
+- \[auf2] サンプルフィルタプラグインを更新
+
 ## 2026/11/14
 
 - \[aux2] EDIT_SECTIONにget_effect_handle(),get_effect_type_flag()を追加

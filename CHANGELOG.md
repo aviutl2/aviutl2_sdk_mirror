@@ -1,5 +1,13 @@
 # 変更履歴
 
+## 2026/11/28
+
+- \[auf2] FILTER_ITEM_COLOR_LISTでFIXED_COLOR_NUMフラグを設定した場合に最大数で固定するように変更
+- \[aux2] EDIT_HANDLEにenum_figure_name(),enum_transition_name()を追加
+- \[auf2] ANCHOR_SECTIONにset_filter_item_track_value()を追加
+- \[auf2] ANCHOR_HANDLEのset_anchor_move_point(),set_anchor_line()の引数を変更して幾つかの関数を追加
+- \[auf2] サンプルフィルタプラグインを更新
+
 ## 2026/11/21
 
 - \[auf2] draw_poly(),draw_poly_to_resource()でテクスチャを利用しない場合にresourceにnullptrを指定出来ないのを修正

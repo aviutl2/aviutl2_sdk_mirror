@@ -974,6 +974,16 @@ struct EDIT_HANDLE {
 	// ホストアプリケーションで利用するDirect3Dデバイスを取得します
 	ID3D11Device3* (*get_direct3d_device)();
 
+	// 図形名の一覧をコールバック関数(func_proc_enum_figure)で取得します
+	// param					: 任意のユーザーデータのポインタ
+	// func_proc_enum_figure	: 図形名の取得処理のコールバック関数
+	void (*enum_figure_name)(void* param, void (*func_proc_enum_figure)(void* param, LPCWSTR name));
+
+	// ワイプ名の一覧をコールバック関数(func_proc_enum_transition)で取得します
+	// param						: 任意のユーザーデータのポインタ
+	// func_proc_enum_transition	: ワイプ名の取得処理のコールバック関数
+	void (*enum_transition_name)(void* param, void (*func_proc_enum_transition)(void* param, LPCWSTR name));
+	
 };
 
 //----------------------------------------------------------------------------------

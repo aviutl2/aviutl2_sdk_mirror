@@ -236,14 +236,14 @@ bool func_proc_video(FILTER_PROC_VIDEO* video) {
 			if (!video->anchor) return false;
 			for (int index = 0; index < anchor_data.value->num; index++) {
 				auto& point = anchor_data.value->point[index];
-				video->anchor->set_anchor_move_point(index, point.x, point.y, point.z, 0, nullptr, [](ANCHOR_SECTION* anchor) {
+				video->anchor->set_anchor_move_point(index, point.x, point.y, point.z, ANCHOR_HANDLE::FLAG_SMALL_POINT, [](ANCHOR_SECTION* anchor) {
 					auto& point = anchor_data.value->point[anchor->index];
 					point.x = anchor->x;
 					point.y = anchor->y;
 					point.z = anchor->z;
 				});
 				auto& next = anchor_data.value->point[(index + 1) % anchor_data.value->num];
-				video->anchor->set_anchor_line(point.x, point.y, point.z, next.x, next.y, next.z, 0, PIXEL_RGBA::FROM_CODE(0xffffff));
+				video->anchor->set_anchor_line_color(point.x, point.y, point.z, next.x, next.y, next.z, 0, PIXEL_RGBA::FROM_CODE(0xffffff));
 			}
 			video->set_default_anchor(0, 0); // オブジェクト自体のアンカーを表示
 			return false; // 以降の処理を中断する

@@ -29,6 +29,16 @@
 
 //----------------------------------------------------------------------------------
 
+// d3d11.h向けの前方宣言 ※includeしないで良いように定義
+struct ID3D11Texture2D;
+struct ID3D11BlendState;
+struct ID3D11SamplerState;
+struct IDWriteFont;
+// DirectXMath.h向けの前方宣言
+namespace DirectX {
+	struct XMMATRIX;
+}
+
 // plugin2.hに定義されています
 struct EDIT_SECTION;
 
@@ -469,8 +479,7 @@ struct EFFECT_ITEM_PARAM {
 
 // アンカー処理セクション構造体
 // アンカーのドラッグ移動のコールバック関数内で利用出来ます
-// コールバック関数内では汎用データ項目を更新出来ます
-// ※トラックバー項目の変更は今後追加予定です
+// コールバック関数内では汎用データ項目のvalueの参照先データを更新出来ます
 struct ANCHOR_SECTION {
 	// ANCHOR_HANDLEの関数で指定したアンカーのインデックス
 	int index;
@@ -484,7 +493,8 @@ struct ANCHOR_SECTION {
 	// アンカーのドラッグ開始座標
 	float origin_x, origin_y, origin_z;
 
-	// ANCHOR_HANDLEの関数で指定したパラメータデータのポインタ
+	// set_anchor_move_point_param()で渡されたパラメータデータ
+	// ドラッグ開始時のパラメータデータが設定されます
 	void* param;
 
 	// ユーザーデータのポインタ (FLAG_USERDATAが有効の時に設定されます)
@@ -500,38 +510,67 @@ struct ANCHOR_SECTION {
 	// 自身のエフェクトのハンドル
 	EFFECT_HANDLE effect;
 
+	// 指定のトラックバー項目の値を設定します
+	// filter_item_track	: 対象のFILTER_ITEM_TRACKへのポインタ
+	// index				: 設定値のインデックス (TRACK_INFO::paramに対応するインデックス)
+	// value				: 設定する値
+	void (*set_filter_item_track_value)(void* filter_item_track, int index, float value);
+
 };
 
 // アンカー操作ハンドル構造体
+// アンカーの既定の座標系はオブジェクト座標系になります
 struct ANCHOR_HANDLE {
+	static constexpr int FLAG_SCREEN_POSITION	= 1;	// スクリーン座標系にする
+	static constexpr int FLAG_SMALL_POINT		= 2;	// 小さいアンカーポイントにする ※移動アンカーポイント用
+
+	// 新しい関数に差し替えるので廃止します
+	void (*deprecated_set_anchor_move_point)(int index, float x, float y, float z, int flag, void* param, void (*func_proc_anchor)(ANCHOR_SECTION* acnhor));
+
+	// 新しい関数に差し替えるので廃止します
+	void (*deprecated_set_anchor_line)(float x0, float y0, float z0, float x1, float y1, float z1, int flag, PIXEL_RGBA color);
+
 	// ドラッグ移動可能なアンカーのポイントを設定する
 	// index			: 任意のアンカーのインデックス ※ANCHOR_SECTIONに設定されます
 	// x,y,z			: アンカーの座標 ※オブジェクトの座標系
-	// flag				: アンカーのフラグ ※現状は0を設定
-	// param			: 任意のパラメータデータのポインタ ※ANCHOR_SECTIONに設定されます
+	// flag				: アンカーのフラグ (ANCHOR_HANDLE::FLAG_XXX)
 	// func_proc_anchor	: アンカーのドラッグ移動処理のコールバック関数
-	void (*set_anchor_move_point)(int index, float x, float y, float z, int flag, void* param, void (*func_proc_anchor)(ANCHOR_SECTION* acnhor));
+	void (*set_anchor_move_point)(int index, float x, float y, float z, int flag, void (*func_proc_anchor)(ANCHOR_SECTION* acnhor));
 
-	// アンカーのラインを設定する
-	// x0,y0,z0			: アンカーの開始座標
-	// x1,y1,z1			: アンカーの終了座標
-	// flag				: アンカーのフラグ ※現状は0を設定
-	// color			: アンカーラインの色
-	void (*set_anchor_line)(float x0, float y0, float z0, float x1, float y1, float z1, int flag, PIXEL_RGBA color);
+	// set_anchor_move_point()に任意のパラメータデータ(param,param_size)を渡せるようにした関数です
+	// パラメータデータはアンカー制御側で確保された領域に複製されたものがANCHOR_SECTIONに設定されます
+	// パラメータデータはドラッグ開始時のデータがANCHOR_SECTIONに設定されます
+	// param		: 任意のパラメータデータへのポインタ
+	// param_size	: 任意のパラメータデータのサイズ (0を指定した場合はparamのポインタがそのままANCHOR_SECTIONに設定されます)
+	void (*set_anchor_move_point_param)(int index, float x, float y, float z, int flag, void* param, int param_size, void (*func_proc_anchor)(ANCHOR_SECTION* acnhor));
+
+	// 既定色のアンカーのラインを設定する
+	// x0,y0,z0		: アンカーの開始座標
+	// x1,y1,z1		: アンカーの終了座標
+	// flag			: アンカーのフラグ (ANCHOR_HANDLE::FLAG_XXX)
+	void (*set_anchor_line)(float x0, float y0, float z0, float x1, float y1, float z1, int flag);
+
+	// 指定色のアンカーのライン(破線)を設定する
+	// x0,y0,z0		: アンカーの開始座標
+	// x1,y1,z1		: アンカーの終了座標
+	// flag			: アンカーのフラグ (ANCHOR_HANDLE::FLAG_XXX)
+	// color		: アンカーの色
+	void (*set_anchor_line_color)(float x0, float y0, float z0, float x1, float y1, float z1, int flag, PIXEL_RGBA color);
+
+	// 既定色のアンカーの点を設定する
+	// x,y,z		: アンカーの座標
+	// flag			: アンカーのフラグ (ANCHOR_HANDLE::FLAG_XXX)
+	void (*set_anchor_point)(float x, float y, float z, int flag);
+
+	// 指定色のアンカーの点(中抜き)を設定する
+	// x,y,z		: アンカーの座標
+	// flag			: アンカーのフラグ (ANCHOR_HANDLE::FLAG_XXX)
+	// color		: アンカーの色
+	void (*set_anchor_point_color)(float x, float y, float z, int flag, PIXEL_RGBA color);
 
 };
 
 //----------------------------------------------------------------------------------
-
-// d3d11.h向けの前方宣言 ※includeしないで良いように定義
-struct ID3D11Texture2D;
-struct ID3D11BlendState;
-struct ID3D11SamplerState;
-struct IDWriteFont;
-// DirectXMath.h向けの前方宣言
-namespace DirectX {
-	struct XMMATRIX;
-}
 
 // 画像フィルタ処理用構造体
 struct FILTER_PROC_VIDEO {

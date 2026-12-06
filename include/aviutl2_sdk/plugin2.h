@@ -735,6 +735,11 @@ struct EDIT_SECTION {
 	// 戻り値	: 取得出来た場合はtrue
 	bool (*get_effect_type_flag)(EFFECT_HANDLE effect, int* type, int* flag);
 
+	// 指定エフェクトを保持しているオブジェクトのハンドルを取得します
+	// effect	: エフェクトのハンドル
+	// 戻り値	: オブジェクトのハンドル (取得出来ない場合はnullptrを返却)
+	OBJECT_HANDLE (*get_object_handle)(EFFECT_HANDLE effect);
+
 };
 
 // 編集ハンドル構造体
@@ -773,10 +778,10 @@ struct EDIT_HANDLE {
 	static constexpr int EFFECT_TYPE_CONTROL	= 4;	// オブジェクト制御
 	static constexpr int EFFECT_TYPE_OUTPUT		= 5;	// メディア出力
 	// エフェクトフラグ ※今後追加される可能性があります
-	static constexpr int EFFECT_FLAG_VIDEO		= 1;	// 画像をサポート
-	static constexpr int EFFECT_FLAG_AUDIO		= 2;	// 音声をサポート
+	static constexpr int EFFECT_FLAG_VIDEO		= 1;	// 画像フィルタの適用をサポート
+	static constexpr int EFFECT_FLAG_AUDIO		= 2;	// 音声フィルタの適用をサポート
 	static constexpr int EFFECT_FLAG_FILTER		= 4;	// フィルタオブジェクトをサポート
-	static constexpr int EFFECT_FLAG_CAMERA		= 8;	// カメラ効果をサポート
+	static constexpr int EFFECT_FLAG_CAMERA		= 8;	// カメラ効果の適用をサポート
 
 	// モジュール情報の一覧をコールバック関数(func_proc_enum_module)で取得します
 	// param					: 任意のユーザーデータのポインタ

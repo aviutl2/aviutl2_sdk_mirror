@@ -37,6 +37,7 @@ struct IDWriteFont;
 // DirectXMath.h向けの前方宣言
 namespace DirectX {
 	struct XMMATRIX;
+	struct XMFLOAT3;
 }
 
 // plugin2.hに定義されています
@@ -129,7 +130,7 @@ struct FILTER_ITEM_COLOR_LIST_FLAG {
 	static constexpr int FIXED_COLOR_NUM	= 4; // 色の数を固定するか？
 	static constexpr int USE_ALPHA_CHANNEL	= 8; // アルファ値を利用するか？
 };
-template <typename std::size_t N>
+template <std::size_t N>
 struct FILTER_ITEM_COLOR_LIST {
 	struct VALUE { // 設定値の色
 		VALUE(PIXEL_RGBA color = PIXEL_RGBA{ 0, 0, 0, 255 }) : color(color), position(0), isUndefined(0) {}
@@ -162,6 +163,24 @@ struct FILTER_ITEM_SELECT {
 	LPCWSTR name;				// 設定名
 	int value;					// 設定値 (フィルタ処理の呼び出し時に現在の値に更新されます)
 	ITEM* list;					// 選択肢リスト (ITEMを列挙して名前がnullのITEMで終端したリストへのポインタ)
+};
+
+// フォント選択項目構造体
+// 例：FILTER_ITEM_FONT font = { L"フォント", L"MS UI Gothic" };
+struct FILTER_ITEM_FONT {
+	FILTER_ITEM_FONT(LPCWSTR name, LPCWSTR value) : name(name), value(value) {}
+	LPCWSTR type = L"font";		// 設定の種別
+	LPCWSTR name;				// 設定名
+	LPCWSTR value;				// 設定値 (フィルタ処理の呼び出し時に現在の値のポインタに更新されます)
+};
+
+// 図形選択項目構造体
+// 例：FILTER_ITEM_FIGURE figure = { L"図形", L"三角形" };
+struct FILTER_ITEM_FIGURE {
+	FILTER_ITEM_FIGURE(LPCWSTR name, LPCWSTR value) : name(name), value(value) {}
+	LPCWSTR type = L"figure";	// 設定の種別
+	LPCWSTR name;				// 設定名
+	LPCWSTR value;				// 設定値 (フィルタ処理の呼び出し時に現在の値のポインタに更新されます)
 };
 
 // ファイル選択項目構造体
@@ -523,6 +542,7 @@ struct ANCHOR_SECTION {
 struct ANCHOR_HANDLE {
 	static constexpr int FLAG_SCREEN_POSITION	= 1;	// スクリーン座標系にする
 	static constexpr int FLAG_SMALL_POINT		= 2;	// 小さいアンカーポイントにする ※移動アンカーポイント用
+	static constexpr int FLAG_SNAP				= 4;	// アンカー移動時にスナップさせます ※set_anchor_target()で設定した座標にスナップします
 
 	// 新しい関数に差し替えるので廃止します
 	void (*deprecated_set_anchor_move_point)(int index, float x, float y, float z, int flag, void* param, void (*func_proc_anchor)(ANCHOR_SECTION* acnhor));
@@ -567,6 +587,12 @@ struct ANCHOR_HANDLE {
 	// flag			: アンカーのフラグ (ANCHOR_HANDLE::FLAG_XXX)
 	// color		: アンカーの色
 	void (*set_anchor_point_color)(float x, float y, float z, int flag, PIXEL_RGBA color);
+
+	// アンカーのスナップの対象先の座標を設定する
+	// pos_list		: スナップの対象先の座標のリストへのポインタ
+	// pos_num		: スナップの対象先の座標の数
+	// flag			: アンカーのフラグ (ANCHOR_HANDLE::FLAG_XXX)
+	void (*set_anchor_target)(DirectX::XMFLOAT3* pos_list, int pos_num, int flag);
 
 };
 
@@ -997,6 +1023,14 @@ struct FILTER_PROC_VIDEO {
 	// アンカー操作ハンドル
 	// アンカーが設定出来ない場合はnullptrが設定されます
 	ANCHOR_HANDLE* anchor;
+
+	// 現在のオブジェクトを個別オブジェクトとして描画します
+	// 個別オブジェクトの数だけインデックスを増やしながら呼び出す必要があります
+	// 関数の実行後は現在のオブジェクトの画像が破棄されます
+	// index	: 描画する個別オブジェクトのインデックス
+	// num		: 描画する個別オブジェクトの数
+	// offset	: 描画する個別オブジェクトの基準時間のオフセット(秒)
+	void (*exec_multi_object)(int index, int num, double offset);
 
 };
 

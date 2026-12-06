@@ -31,6 +31,7 @@ FILTER_ITEM_SELECT::ITEM sample_list[] = {
 	{ L"exec_pixelshader()", 2 },
 	{ L"get_image_texture2d()", 3 },
 	{ L"set_anchor_move_point()", 4 },
+	{ L"exec_multi_object()", 5 },
 	{ nullptr } };
 auto sample_type = FILTER_ITEM_SELECT(L"サンプル種類", 0, sample_list);
 auto separator_audio = FILTER_ITEM_SEPARATOR(L"音声");
@@ -245,6 +246,32 @@ bool func_proc_video(FILTER_PROC_VIDEO* video) {
 				auto& next = anchor_data.value->point[(index + 1) % anchor_data.value->num];
 				video->anchor->set_anchor_line_color(point.x, point.y, point.z, next.x, next.y, next.z, 0, PIXEL_RGBA::FROM_CODE(0xffffff));
 			}
+			video->set_default_anchor(0, 0); // オブジェクト自体のアンカーを表示
+			return false; // 以降の処理を中断する
+		}
+
+		//-------------------------------------------------------------
+		// 個別オブジェクトを描画するサンプル
+		//-------------------------------------------------------------
+		case 5:
+		{
+			std::wstring text = L"ABCDEFGHIJKLMN";
+			char utf8[4];
+			EFFECT_ITEM_PARAM param[] = {
+				{ L"テキスト", utf8 },
+				{ L"サイズ", "100" },
+			};
+			auto num = (int)text.size();
+			for (auto index = 0; index < num; index++) {
+				auto len = WideCharToMultiByte(CP_UTF8, 0, text.data() + index, 1, utf8, sizeof(utf8) - 1, NULL, NULL);
+				utf8[len] = 0;
+				video->exec_effect(L"テキスト", param, (int)std::size(param), nullptr);
+				video->param->x = index * 100.0f;
+				video->param->cx = 0.0f;
+				video->param->cy = 0.0f;
+				video->exec_multi_object(index, num, -1.0 * index);
+			}
+			video->param->x = 0.0f;
 			video->set_default_anchor(0, 0); // オブジェクト自体のアンカーを表示
 			return false; // 以降の処理を中断する
 		}

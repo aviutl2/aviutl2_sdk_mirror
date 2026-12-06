@@ -1,5 +1,15 @@
 # 変更履歴
 
+## 2026/12/6
+
+- \[auf2] FILTER_ITEM_COLOR_LISTの定義を修正
+- \[aux2] enum_effect_name()のエフェクトフラグの内容を調整
+- \[aux2] EDIT_SECTIONにget_object_handle()を追加
+- \[auf2] ANCHOR_HANDLEにset_anchor_target(),FLAG_SNAPを追加
+- \[auf2] FILTER_ITEM_FONT,FILTER_ITEM_FIGUREを追加
+- \[auf2] FILTER_PROC_VIDEOにexec_multi_object()を追加
+- \[auf2] サンプルフィルタプラグインを更新
+
 ## 2026/11/28
 
 - \[auf2] FILTER_ITEM_COLOR_LISTでFIXED_COLOR_NUMフラグを設定した場合に最大数で固定するように変更

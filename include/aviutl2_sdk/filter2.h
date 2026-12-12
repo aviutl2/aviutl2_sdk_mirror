@@ -37,7 +37,6 @@ struct IDWriteFont;
 // DirectXMath.h向けの前方宣言
 namespace DirectX {
 	struct XMMATRIX;
-	struct XMFLOAT3;
 }
 
 // plugin2.hに定義されています
@@ -51,9 +50,18 @@ typedef void* EFFECT_HANDLE;
 // RGBA32bit構造体
 struct PIXEL_RGBA {
 	unsigned char r, g, b, a;
+	PIXEL_RGBA() = default;
+	constexpr PIXEL_RGBA(unsigned char r, unsigned char g, unsigned char b, unsigned char a = 255) : r(r), g(g), b(b), a(a) {}
 	static constexpr PIXEL_RGBA FROM_CODE(int code) {
 		return PIXEL_RGBA{ static_cast<unsigned char>((code >> 16) & 0xff), static_cast<unsigned char>((code >> 8) & 0xff), static_cast<unsigned char>(code & 0xff), 255 };
 	}
+};
+
+// XYZ構造体
+struct VECTOR_XYZ {
+	float x, y, z;
+	VECTOR_XYZ() = default;
+	constexpr VECTOR_XYZ(float x, float y, float z) : x(x), y(y), z(z) {}
 };
 
 //----------------------------------------------------------------------------------
@@ -107,23 +115,31 @@ struct FILTER_ITEM_CHECK_SECTION {
 };
 
 // 色選択項目構造体
-// 例：FILTER_ITEM_COLOR color = { L"色", 0xffffff };
+// 例：FILTER_ITEM_COLOR color = { L"色", 0, PIXEL_RGBA::FROM_CODE(0xffffff) };
 struct FILTER_ITEM_COLOR {
 	union VALUE { // 設定値の色
 		int code;
-		struct { unsigned char b, g, r, x; };
+		struct { unsigned char b, g, r, a; };
+		constexpr VALUE(PIXEL_RGBA color) : r(color.r), g(color.g), b(color.b), a(color.a) {}
+		inline PIXEL_RGBA get_color() const { return PIXEL_RGBA(r, g, b, a); }
 	};
-	FILTER_ITEM_COLOR(LPCWSTR name, int code) : name(name) { value.code = code; }
-	LPCWSTR type = L"color";	// 設定の種別
+	FILTER_ITEM_COLOR(LPCWSTR name, int flag, PIXEL_RGBA color, bool is_undefined = false)
+		: name(name), flag(flag), value(color), is_undefined(is_undefined) {}
+	FILTER_ITEM_COLOR(LPCWSTR name, int code) : name(name), value(PIXEL_RGBA::FROM_CODE(code)), flag(0), is_undefined(false) {} // ※互換対応
+	LPCWSTR type = L"color2";	// 設定の種別 ※以前の"color"種別も互換対応されます
 	LPCWSTR name;				// 設定名
 	VALUE value;				// 設定値 (フィルタ処理の呼び出し時に現在の値に更新されます)
+	const int flag;				// 設定のフラグ
+	static constexpr int FLAG_USE_UNDEFINED		= 1; // 未指定を利用するか？
+	static constexpr int FLAG_USE_ALPHA_CHANNEL	= 8; // アルファ値を利用するか？
+	bool is_undefined;			// 色が未設定か？ (FLAG_USE_UNDEFINEDの場合はフィルタ処理の呼び出し時に更新されます)
 };
 
 // 色リスト項目構造体
 // 設定値の色の最大数をテンプレート引数で指定出来ます。
 // 設定名は"|"区切りで2個目以降の項目名を指定出来ます。※最大数より少ない場合は最後の項目名になります。
 // デフォルトの設定値は可変引数で指定出来ます。
-// 例：FILTER_ITEM_COLOR_LIST<8> colorlist = { L"基準色|中間色", 0xffffff };
+// 例：FILTER_ITEM_COLOR_LIST<8> colorlist = { L"基準色|中間色", 0, PIXEL_RGBA::FROM_CODE(0xffffff) };
 struct FILTER_ITEM_COLOR_LIST_FLAG {
 	static constexpr int USE_UNDEFINED		= 1; // 未指定を利用するか？
 	static constexpr int USE_POSITION		= 2; // 色の位置を利用するか？
@@ -132,12 +148,12 @@ struct FILTER_ITEM_COLOR_LIST_FLAG {
 };
 template <std::size_t N>
 struct FILTER_ITEM_COLOR_LIST {
-	struct VALUE { // 設定値の色
-		VALUE(PIXEL_RGBA color = PIXEL_RGBA{ 0, 0, 0, 255 }) : color(color), position(0), isUndefined(0) {}
-		PIXEL_RGBA color;
-		unsigned int position:31; // 0〜10000
-		unsigned int isUndefined:1;
-		inline float getPosition() const { return position / 100.0f; } // 0.0〜100.0の値で位置を取得
+	struct VALUE { // 設定値
+		VALUE(PIXEL_RGBA color = PIXEL_RGBA{ 0, 0, 0, 255 }) : color(color), position(0), is_undefined(0) {}
+		PIXEL_RGBA color;				// 設定色
+		unsigned int position:31;		// 位置(0〜10000)
+		unsigned int is_undefined:1;	// 色が未設定か？
+		inline float get_position() const { return position / 100.0f; } // 0.0〜100.0の値で位置を取得
 	};
 	template <typename... Args>
 	FILTER_ITEM_COLOR_LIST(LPCWSTR name, int flag, Args... args)
@@ -494,6 +510,17 @@ struct EFFECT_ITEM_PARAM {
 	LPCSTR value;	// 設定値(UTF8) ※エイリアスファイルの設定値と同じフォーマット
 };
 
+// カメラ制御のパラメータ構造体
+struct CAMERA_PARAM {
+	VECTOR_XYZ pos;		// カメラの座標
+	VECTOR_XYZ target;	// カメラの目標座標
+	VECTOR_XYZ focus;	// カメラの焦点座標 ※深度ぼけの焦点に利用
+	VECTOR_XYZ up;		// カメラの上方向単位ベクトル
+	float angle;		// カメラの傾き
+	float distance;		// カメラからスクリーンまでの距離
+	float bokeh;		// カメラの深度ぼけの強さ
+};
+
 //----------------------------------------------------------------------------------
 
 // アンカー処理セクション構造体
@@ -592,7 +619,7 @@ struct ANCHOR_HANDLE {
 	// pos_list		: スナップの対象先の座標のリストへのポインタ
 	// pos_num		: スナップの対象先の座標の数
 	// flag			: アンカーのフラグ (ANCHOR_HANDLE::FLAG_XXX)
-	void (*set_anchor_target)(DirectX::XMFLOAT3* pos_list, int pos_num, int flag);
+	void (*set_anchor_target)(VECTOR_XYZ* pos_list, int pos_num, int flag);
 
 };
 
@@ -1031,6 +1058,12 @@ struct FILTER_PROC_VIDEO {
 	// num		: 描画する個別オブジェクトの数
 	// offset	: 描画する個別オブジェクトの基準時間のオフセット(秒)
 	void (*exec_multi_object)(int index, int num, double offset);
+
+	// 現在のオブジェクトに適用されるカメラ制御のパラメータを取得します
+	// param		: パラメータの格納先へのポインタ
+	// param_size	: パラメータの格納先のサイズ ※サイズ分のみ取得されます
+	// 戻り値		: カメラ制御対象外の場合はfalse
+	bool (*get_camera_param)(CAMERA_PARAM* param, int param_size);
 
 };
 

@@ -1,5 +1,12 @@
 # 変更履歴
 
+## 2026/12/12
+
+- \[auf2] FILTER_ITEM_COLOR_LISTのメンバをスネークケースに修正
+- \[auf2] FILTER_ITEM_COLORで未指定等のフラグ設定が出来るように修正
+- \[auf2] set_anchor_target()の引数の型を変更
+- \[auf2] FILTER_PROC_VIDEOにget_camera_param()を追加
+
 ## 2026/12/6
 
 - \[auf2] FILTER_ITEM_COLOR_LISTの定義を修正
